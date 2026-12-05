@@ -55,5 +55,7 @@ test('returning players keep the journal, and keyboard controls preserve saved s
  el('muted').fire('change');
  const toneCount=tones.length;
  click('save');assert.equal(tones.length,toneCount);
- assert.deepEqual(read(),before);
+ const after = read();
+ assert.ok(Number.isFinite(Date.parse(after.savedAt)));
+ assert.deepEqual({...after,savedAt:before.savedAt},before);
 });
