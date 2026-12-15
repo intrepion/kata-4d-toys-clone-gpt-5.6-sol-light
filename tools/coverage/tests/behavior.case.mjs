@@ -29,3 +29,26 @@ test('low vertical contact settles while X, Z and W boundaries reflect outward d
  assert.ok(next.velocity[0]<0&&next.velocity[2]>0&&next.velocity[3]<0);
  assert.equal(isRecoverable(next),true);
 });
+
+test('round shapes need no polytope vertices and invalid slices are empty', async()=>{
+ const {shapeVertices}=await import('../../../src/geometry4d.ts');
+ for(const kind of ['hypersphere','duocylinder','hypertorus'])assert.deepEqual(shapeVertices(kind,2,[0,0,0]),[]);
+ for(const [size,rotation,plane] of [[0,[0,0,0],0],[2,[0,0,0],Infinity],[2,[NaN,0,0],0]]){
+  assert.deepEqual(sliceShape('tesseract',size,rotation,plane),{points:[]});
+ }
+ const boundary=sliceShape('tesseract',2,[0,0,0],1).points;
+ assert.equal(boundary.length,8);
+ assert.equal(new Set(boundary.map(JSON.stringify)).size,8);
+});
+
+test('a corrupt or unavailable preferences store is recoverable without sharing defaults',async()=>{
+ const {defaultPreferences,loadPreferences}=await import('../../../src/storage.ts');
+ const saved=globalThis.localStorage;
+ try{
+  for(const storage of [{getItem:()=>'{broken'},{getItem:()=>{throw new Error('Storage unavailable');}}]){
+   globalThis.localStorage=storage;
+   assert.deepEqual(loadPreferences(),defaultPreferences);
+   assert.notEqual(loadPreferences(),defaultPreferences);
+  }
+ }finally{globalThis.localStorage=saved;}
+});
