@@ -78,3 +78,25 @@ test('scene geometry swaps with slice state, settings persist, and malformed sav
  data.set('elseplane:saved-experiment','null');click('open');assert.match(el('toast').textContent,/not an Elseplane/);
  click('save');assert.deepEqual(read().toys,good.toys);
 });
+
+test('revisiting a discovery, a recoverable toy and a failed import keep the journal and experiment consistent',async()=>{
+ const click=id=>el(id).click();
+ choice.dataset.scene='smaller-opening';choice.click();
+ const beforeCount=el('journal-count').textContent;
+ toy.click();
+ assert.equal(el('journal-count').textContent,beforeCount,'adding a second toy is not a four-toy discovery');
+ el('slice').value='1';el('slice').fire('input');
+ const firstCount=Number(el('journal-count').textContent);
+ assert.equal(firstCount,Number(beforeCount)+1);
+ el('slice').value='1.2';el('slice').fire('input');
+ assert.equal(Number(el('journal-count').textContent),firstCount,'revisiting the same slice does not add a duplicate');
+ click('save');const saved=JSON.parse(data.get('elseplane:saved-experiment'));
+ saved.toys[0].position[3]=6;
+ data.set('elseplane:saved-experiment',JSON.stringify(saved));click('open');
+ assert.match(el('selection').textContent,/1 recoverable/);
+ click('recover');assert.equal(el('selection').textContent,'No toy selected');
+ el('import').files=[{text:async()=>{throw 'Unavailable file';}}];
+ await el('import').fire('change');
+ assert.equal(el('toast').textContent,'Could not import experiment');
+ assert.equal(el('scene-name').textContent,'The Smaller Opening');
+});
